@@ -149,7 +149,8 @@ static void document(const char *path, int active) {
 }
 int main(int argc, char **argv) {
     const char *const documents[] = {
-        "README.md", "START_HERE.md", "RUBRIC.md", "PROFESSOR_DEMO_GUIDE.md",
+        "README.md", "START_HERE.md", "CODE_WALKTHROUGH.md", "COMMANDS.md",
+        "CUSTOM_DEMOS.md", "VISUAL_TRAVERSALS.md", "RUBRIC.md", "PROFESSOR_DEMO_GUIDE.md",
         "SOURCE_PROVENANCE.md", "VERIFICATION.md", "CHANGELOG.md", "CONTRIBUTING.md",
         "docs/README.md",
         "docs/syntax-analyzer/SYMBOL_TABLE_INPUT.md",

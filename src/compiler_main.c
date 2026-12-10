@@ -7,6 +7,7 @@
 #include "ternfold/symbol_table.h"
 #include "ternfold/parser.h"
 #include "ternfold/ast_dump.h"
+#include "ternfold/visual_trace.h"
 #include "ternfold/resolve.h"
 #include "ternfold/check.h"
 #include "typed_signatures.h"
@@ -170,7 +171,9 @@ done:
     tf_source_manager_destroy(manager);
     return failure != NULL ? driver_error(failure,2) : code;
 }
-static int parse_symbol_table_mode(const char *table_path, bool json,
+typedef enum { AST_OUT_TEXT, AST_OUT_JSON, AST_OUT_TREE } AstOutputMode;
+
+static int parse_symbol_table_mode(const char *table_path, AstOutputMode out_mode,
                                    TfDiagnosticFormat diagnostic_format, bool trace_tokens) {
     TfSource source = {0};
     TfLexResult lex = {0};
@@ -197,9 +200,13 @@ static int parse_symbol_table_mode(const char *table_path, bool json,
             goto done;
         }
         code = 1;
-        status = json
-            ? (fputs("{\"schema_version\":1,\"root\":null,\"has_errors\":true,\"nodes\":[]}\n", stdout) == EOF ? TF_HOST_ERROR : TF_OK)
-            : (fputs("AST root=null has_errors=true nodes=0\n", stdout) == EOF ? TF_HOST_ERROR : TF_OK);
+        if (out_mode == AST_OUT_JSON) {
+            status = fputs("{\"schema_version\":1,\"root\":null,\"has_errors\":true,\"nodes\":[]}\n", stdout) == EOF ? TF_HOST_ERROR : TF_OK;
+        } else if (out_mode == AST_OUT_TREE) {
+            status = fputs("AST Visual Tree (root=null, has_errors=true, nodes=0)\n", stdout) == EOF ? TF_HOST_ERROR : TF_OK;
+        } else {
+            status = fputs("AST root=null has_errors=true nodes=0\n", stdout) == EOF ? TF_HOST_ERROR : TF_OK;
+        }
         if (status != TF_OK || fflush(stdout) != 0) {
             failure = "cannot write AST output";
             goto done;
@@ -229,7 +236,12 @@ static int parse_symbol_table_mode(const char *table_path, bool json,
     }
     shown = tf_parse_diagnostics(parsed);
     code = tf_diagnostic_bag_has_errors(shown) ? 1 : 0;
-    if (tf_ast_dump_write(stdout, tf_parse_ast(parsed), code == 1, json) != TF_OK || fflush(stdout) != 0) {
+    if (out_mode == AST_OUT_TREE) {
+        status = tf_visual_ast_tree_write(stdout, tf_parse_ast(parsed), code == 1);
+    } else {
+        status = tf_ast_dump_write(stdout, tf_parse_ast(parsed), code == 1, out_mode == AST_OUT_JSON);
+    }
+    if (status != TF_OK || fflush(stdout) != 0) {
         failure = "cannot write AST output";
         goto done;
     }
@@ -254,7 +266,7 @@ int main(int argc, char **argv) {
     const TfDiagnosticBag *shown;
     bool ast_mode, check_mode, plan_mode, core_mode, run_mode, emit_mode, build_mode, native_mode;
     TfDriverNativeOptions native={0};
-    bool optimization_seen=false, trace_tokens=false;
+    bool optimization_seen=false, trace_tokens=false, trace_dfa=false, tree_mode=false;
     TfTokenDumpFormat dump_format = TF_TOKEN_DUMP_TEXT;
     TfDiagnosticFormat diagnostic_format = TF_DIAG_TEXT;
     const char *directory = NULL, *classroom_dir = NULL, *parser_input = NULL;
@@ -269,11 +281,12 @@ int main(int argc, char **argv) {
 #endif
     if (argc == 2 && strcmp(argv[1],"--help") == 0) {
         if (fputs("Usage: ternfold tokens source.tfd [--json] [--diagnostics-json] [--symbol-table DIR]\n"
-                  "                                 [--classroom-table DIR] [--parser-input FILE]\n"
+                  "                                 [--classroom-table DIR] [--parser-input FILE] [--trace-dfa]\n"
+                  "       ternfold tokens --dfa-summary\n"
                   "Options follow source, in any order, once each. DIR must already exist.\n"
-                  "       ternfold parse-table FILE [--json] [--diagnostics-json] [--trace-tokens]\n"
-                  "       ternfold ast --from-symbol-table FILE [--json] [--diagnostics-json] [--trace-tokens]\n"
-                  "       ternfold ast source.tfd [--json] [--diagnostics-json]\n"
+                  "       ternfold parse-table FILE [--json | --tree] [--diagnostics-json] [--trace-tokens]\n"
+                  "       ternfold ast --from-symbol-table FILE [--json | --tree] [--diagnostics-json] [--trace-tokens]\n"
+                  "       ternfold ast source.tfd [--json | --tree] [--diagnostics-json]\n"
                   "       ternfold check source.tfd [--root DIR] [--diagnostics-json]\n"
                   "       ternfold plan source.tfd [--root DIR] [--json] [--diagnostics-json]\n"
                   "       ternfold core source.tfd [--root DIR] [--diagnostics-json]\n"
@@ -299,28 +312,37 @@ int main(int argc, char **argv) {
             fflush(stdout) != 0) return 2;
         return fflush(stderr) == 0 ? 0 : 2;
     }
+    if (argc == 3 && strcmp(argv[1], "tokens") == 0 && strcmp(argv[2], "--dfa-summary") == 0) {
+        if (tf_visual_dfa_summary_write(stdout) != TF_OK || fflush(stdout) != 0) {
+            return driver_error("cannot write DFA summary", 2);
+        }
+        return 0;
+    }
     if ((argc >= 2 && strcmp(argv[1], "parse-table") == 0) ||
         (argc >= 3 && strcmp(argv[1], "ast") == 0 && strcmp(argv[2], "--from-symbol-table") == 0)) {
         const char *table_path = NULL;
         int opt_start = strcmp(argv[1], "parse-table") == 0 ? 3 : 4;
         if (strcmp(argv[1], "parse-table") == 0) {
             if (argc < 3 || argv[2][0] == '\0' || argv[2][0] == '-') {
-                return driver_error("expected parse-table FILE [--json] [--diagnostics-json] [--trace-tokens]; use --help", 2);
+                return driver_error("expected parse-table FILE [--json | --tree] [--diagnostics-json] [--trace-tokens]; use --help", 2);
             }
             table_path = argv[2];
         } else {
             if (argc < 4 || argv[3][0] == '\0' || argv[3][0] == '-') {
-                return driver_error("expected ast --from-symbol-table FILE [--json] [--diagnostics-json] [--trace-tokens]; use --help", 2);
+                return driver_error("expected ast --from-symbol-table FILE [--json | --tree] [--diagnostics-json] [--trace-tokens]; use --help", 2);
             }
             table_path = argv[3];
         }
         for (i = opt_start; i < argc; ++i) {
-            if (strcmp(argv[i], "--json") == 0 && dump_format == TF_TOKEN_DUMP_TEXT) dump_format = TF_TOKEN_DUMP_JSON;
+            if (strcmp(argv[i], "--json") == 0 && dump_format == TF_TOKEN_DUMP_TEXT && !tree_mode) dump_format = TF_TOKEN_DUMP_JSON;
+            else if (strcmp(argv[i], "--tree") == 0 && !tree_mode && dump_format == TF_TOKEN_DUMP_TEXT) tree_mode = true;
             else if (strcmp(argv[i], "--diagnostics-json") == 0 && diagnostic_format == TF_DIAG_TEXT) diagnostic_format = TF_DIAG_JSON;
             else if (strcmp(argv[i], "--trace-tokens") == 0 && !trace_tokens) trace_tokens = true;
             else return driver_error("unknown, duplicate or incomplete option; use --help", 2);
         }
-        return parse_symbol_table_mode(table_path, dump_format == TF_TOKEN_DUMP_JSON,
+        return parse_symbol_table_mode(table_path,
+                                       tree_mode ? AST_OUT_TREE :
+                                       dump_format == TF_TOKEN_DUMP_JSON ? AST_OUT_JSON : AST_OUT_TEXT,
                                        diagnostic_format, trace_tokens);
     }
     if (argc>=2 && strcmp(argv[1],"fmt")==0) {
@@ -370,8 +392,11 @@ int main(int argc, char **argv) {
     native_mode=emit_mode || build_mode;
     for (i = 3; i < argc; ++i) {
         const bool has_value=i+1<argc && argv[i+1][0]!='\0' && argv[i+1][0]!='-';
-        if (!check_mode && !core_mode && !run_mode && !native_mode && strcmp(argv[i],"--json") == 0 && dump_format == TF_TOKEN_DUMP_TEXT) dump_format = TF_TOKEN_DUMP_JSON;
+        if (!check_mode && !core_mode && !run_mode && !native_mode && strcmp(argv[i],"--json") == 0 && dump_format == TF_TOKEN_DUMP_TEXT && !tree_mode) dump_format = TF_TOKEN_DUMP_JSON;
+        else if (ast_mode && strcmp(argv[i],"--tree") == 0 && !tree_mode && dump_format == TF_TOKEN_DUMP_TEXT) tree_mode = true;
         else if (strcmp(argv[i],"--diagnostics-json") == 0 && diagnostic_format == TF_DIAG_TEXT) diagnostic_format = TF_DIAG_JSON;
+        else if (!ast_mode && !check_mode && !plan_mode && !core_mode && !run_mode && !native_mode &&
+                 strcmp(argv[i],"--trace-dfa")==0 && !trace_dfa) trace_dfa=true;
         else if (!ast_mode && !check_mode && !plan_mode && !core_mode && !run_mode && !native_mode &&
                  strcmp(argv[i],"--symbol-table")==0 && directory==NULL && has_value) directory=argv[++i];
         else if (!ast_mode && !check_mode && !plan_mode && !core_mode && !run_mode && !native_mode &&
@@ -408,7 +433,10 @@ int main(int argc, char **argv) {
         if (tf_diagnostic_bag_source(bag,entry->source) != TF_OK) { failure = "cannot build source diagnostics"; goto cleanup; }
         code = 1;
     } else {
-        status = tf_lex(&lex,entry->source,100,NULL);
+        status = tf_lex_trace(&lex,entry->source,100,NULL,trace_dfa ? stderr : NULL);
+        if (trace_dfa && fflush(stderr) != 0) {
+            failure = "cannot flush DFA trace"; goto cleanup;
+        }
         if (status == TF_HOST_ERROR || (!ast_mode && tf_diagnostic_bag_lexer(bag,&lex) != TF_OK)) {
             failure = "cannot build lexical result or diagnostics"; goto cleanup;
         }
@@ -430,10 +458,18 @@ int main(int argc, char **argv) {
         code = 2; failure = "cannot publish lossless parser symbol table";
     }
     if (ast_mode) {
-        if (parsed != NULL) status = tf_ast_dump_write(stdout,tf_parse_ast(parsed),code == 1,dump_format == TF_TOKEN_DUMP_JSON);
-        else status = fputs(dump_format == TF_TOKEN_DUMP_JSON ?
-            "{\"schema_version\":1,\"root\":null,\"has_errors\":true,\"nodes\":[]}\n" :
-            "AST root=null has_errors=true nodes=0\n",stdout) == EOF ? TF_HOST_ERROR : TF_OK;
+        if (parsed != NULL) {
+            status = tree_mode
+                ? tf_visual_ast_tree_write(stdout, tf_parse_ast(parsed), code == 1)
+                : tf_ast_dump_write(stdout, tf_parse_ast(parsed), code == 1, dump_format == TF_TOKEN_DUMP_JSON);
+        } else {
+            const char *empty_msg = tree_mode
+                ? "AST Visual Tree (root=null, has_errors=true, nodes=0)\n"
+                : (dump_format == TF_TOKEN_DUMP_JSON
+                    ? "{\"schema_version\":1,\"root\":null,\"has_errors\":true,\"nodes\":[]}\n"
+                    : "AST root=null has_errors=true nodes=0\n");
+            status = fputs(empty_msg, stdout) == EOF ? TF_HOST_ERROR : TF_OK;
+        }
     } else status = tf_token_dump_write(stdout,entry->source,entry->source->valid ? &lex : NULL,dump_format);
     if (status != TF_OK ||
         fflush(stdout) != 0) { code = 2; failure = ast_mode ? "cannot write AST output" : "cannot write token output"; }

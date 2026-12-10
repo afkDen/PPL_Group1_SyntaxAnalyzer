@@ -1,6 +1,6 @@
 # Professor demonstration guide
 
-Use this guide during live evaluation (`COSC 303: Programming Language Design`, `BSCS 3-2`, Group 1) to walk through the one-command pipeline, sequential Symbol Table consumption, recursive-descent implementation, and invalid-input recovery.
+Use this guide during live evaluation (`COSC 303: Programming Language Design`, `BSCS 3-2`, Group 1) to walk through the one-command pipeline, sequential Symbol Table consumption, recursive-descent implementation, custom `.tfd` runs, and invalid-input recovery.
 
 ## 1. Run the one-command pipeline
 
@@ -19,9 +19,15 @@ sh scripts/run-syntax-demo.sh examples/syntax/complete.tfd demo-output
 Show the generated artifacts in `demo-output/`:
 - `demo-output/Symbol Table.txt`: two-column classroom lexical report (`TOKEN TYPE` and `LEXEME`).
 - `demo-output/symbol-table.json`: lossless `ternfold-symbol-table` schema v1 consumed by the parser.
+- `demo-output/dfa-trace.txt`: live character-by-character DFA state transitions (`tf_lex_trace()`).
 - `demo-output/token-stream-trace.txt`: sequential `[symbol-table #N]` lines confirming tokens are read one at a time.
+- `demo-output/ast-tree.txt`: visual box-drawing parse tree with node IDs, operators, and `L:C` spans.
 - `demo-output/ast.txt` and `demo-output/ast.json`: 469 AST nodes for `examples/syntax/complete.tfd` (`exit 0`).
 - `demo-output/invalid-recovery/diagnostics.txt`: line-numbered error messages from `invalid-recovery.tfd` (`exit 1`).
+
+To inspect DFA and AST visualizations side by side with diagrams, see [VISUAL_TRAVERSALS.md](VISUAL_TRAVERSALS.md).
+
+To run an ad-hoc `.tfd` program outside `examples/syntax/`, pass its path to `Run-Windows.cmd <file.tfd>`, `./Run-Mac.command <file.tfd>`, or `./scripts/run-syntax-demo.ps1 -InputFile <file.tfd> -OutDir custom-out -TraceTokens`. See [CUSTOM_DEMOS.md](CUSTOM_DEMOS.md) for copy-pasteable valid and invalid samples.
 
 ## 2. Prove non-bypass Symbol Table input live
 
@@ -40,6 +46,7 @@ Next, corrupt `"source_sha256"` or alter `"kind":"FN"` to `"kind":"LET"` in a co
 
 ## 3. Walk through recursive descent and the diagrams
 
+- See [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md) for the complete module map and exact line numbers.
 - Open `src/parser.c`: show `parse_module()` (line 493), `declaration()` (line 396), `statement()` (line 320), `block()` (line 350), `primary()` (line 205), `expression()` Pratt loop (line 278), and `recover()` panic recovery (line 95).
 - Cross-reference [RECURSIVE_DESCENT.md](docs/syntax-analyzer/RECURSIVE_DESCENT.md), [GRAMMAR_AND_PARSING_TABLE.md](docs/syntax-analyzer/GRAMMAR_AND_PARSING_TABLE.md), and [TRANSITION_DIAGRAM.md](docs/syntax-analyzer/TRANSITION_DIAGRAM.md).
 
@@ -54,7 +61,7 @@ Run the three invalid fixtures through the two-step modular pipeline:
 
 Point out:
 - Line numbers (`4`, `9`, `10`, `14`, `16`) and clear descriptions (`expected missing syntax token`, `expected an expression`, `final block expression must not have a semicolon`).
-- `fn surviving_helper()` at the end of `invalid-recovery.tfd` appears cleanly in `declarations` inside `demo-output/inv-rec.ast.json` because `recover()` stops at `top_boundary()`.
+- `fn surviving_helper()` at the end of `invalid-recovery.tfd` appears in `declarations` inside `demo-output/inv-rec.ast.json` because `recover()` stops at `top_boundary()`.
 - Repeat with `invalid-expressions.tfd` (`E111` comparison chaining, `E112` mixed named/positional arguments) and `invalid-declarations.tfd` (`E208` I/O outside `main`, machine section order `E110`).
 
 ## 5. Anticipated professor Q&A

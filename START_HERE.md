@@ -5,18 +5,19 @@ Quick setup and run guide for `COSC 303: Programming Language Design` (`BSCS 3-2
 ## Option A: Run a prebuilt bundle (no compiler needed)
 
 1. Download `Ternfold_Syntax_Analyzer_All_In_One_2026-11-27.zip` (Windows x64, macOS ARM64, and macOS Intel) or `Ternfold_Syntax_Analyzer_Windows_x64_2026-11-27.zip` (Windows x64) from the [GitHub releases page](https://github.com/afkDen/PPL_Group1_SyntaxAnalyzer/releases).
-2. Extract the full archive to a new directory.
-3. Run `Run-Windows.cmd` (or `Run-Demo.cmd`) on Windows, or `./Run-Mac.command` on macOS 15+.
-   Note: macOS binaries are unsigned/unnotarized; if Gatekeeper prompts on Finder double-click, run `./Run-Mac.command` in Terminal.
+2. Extract the full archive to a new directory or USB drive folder.
+3. Run `Run-Windows.cmd` (or `Run-Demo.cmd`) on Windows, or `./Run-Mac.command` on macOS 15+. Pass a `.tfd` path as the first argument to parse your own file instead of the built-in fixtures.
+   Note: macOS binaries are unsigned and unnotarized; if Gatekeeper prompts on Finder double-click, run `./Run-Mac.command` in Terminal.
 4. Inspect the generated outputs inside `demo-output/`:
    - `demo-output/Symbol Table.txt` (classroom two-column table)
    - `demo-output/symbol-table.json` (lossless token stream parsed one token at a time)
+   - `demo-output/token-stream-trace.txt` (`[symbol-table #N]` sequential read log)
    - `demo-output/ast.txt` and `demo-output/ast.json`
    - `demo-output/invalid-recovery/diagnostics.txt` (line-numbered error recovery)
 
 ## Option B: Build and test from source
 
-Extract `Ternfold_Syntax_Analyzer_Source_2026-11-27.zip` (or clone this repository), ensure Clang/GCC C17 is available, and run:
+Extract `Ternfold_Syntax_Analyzer_Source_2026-11-27.zip` (or clone this repository), ensure Clang or GCC C17 is available, and run:
 
 ### Windows PowerShell
 
@@ -46,4 +47,4 @@ sh scripts/run-syntax-demo.sh examples/syntax/complete.tfd demo-output
 ./build/ternfold.exe parse-table demo-output/symbol-table.json --trace-tokens --json
 ```
 
-Next reading: [RUBRIC.md](RUBRIC.md), [PROFESSOR_DEMO_GUIDE.md](PROFESSOR_DEMO_GUIDE.md), and [docs/README.md](docs/README.md).
+Next reading: [VISUAL_TRAVERSALS.md](VISUAL_TRAVERSALS.md), [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md), [COMMANDS.md](COMMANDS.md), [CUSTOM_DEMOS.md](CUSTOM_DEMOS.md), [RUBRIC.md](RUBRIC.md), and [PROFESSOR_DEMO_GUIDE.md](PROFESSOR_DEMO_GUIDE.md).

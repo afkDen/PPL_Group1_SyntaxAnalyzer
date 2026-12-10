@@ -1,13 +1,13 @@
 # Ternfold C17 Syntax Analyzer (`COSC 303: Programming Language Design`)
 
-This standalone ISO C17 repository packages the Ternfold 0.2 syntax analyzer for course evaluation (`COSC 303: Programming Language Design`, `BSCS 3-2`, Group 1). It pairs the handwritten lexical scanner with a separate symbol-table file interface (`ternfold-symbol-table` v1) so the recursive-descent and Pratt parser consumes tokens sequentially from disk, one token at a time, without re-opening the `.tfd` source or calling `tf_lex()`.
+This standalone ISO C17 repository packages the Ternfold 0.2 syntax analyzer for course evaluation (`COSC 303: Programming Language Design`, `BSCS 3-2`, Group 1). It pairs the handwritten lexical scanner with a separate symbol-table file interface (`ternfold-symbol-table` v1) so the recursive-descent and Pratt parser reads tokens sequentially from disk, one token at a time, without re-opening the `.tfd` source or calling `tf_lex()`.
 
 ## Quick start
 
 ### Option A: Run without compiling (All-In-One or Windows x64 ZIP)
 
-- **Cross-platform All-In-One (`Ternfold_Syntax_Analyzer_All_In_One_2026-11-27.zip`)**: Download from [GitHub Releases](https://github.com/afkDen/PPL_Group1_SyntaxAnalyzer/releases), extract the archive, and run `Run-Windows.cmd` on Windows x64 or `./Run-Mac.command` on macOS 15+ (Apple Silicon `arm64` or Intel `x86_64`). Both execute the two-step lexical-to-syntax pipeline against `examples/syntax/complete.tfd` and `invalid-recovery.tfd`, writing outputs into `demo-output/`.
-- **Windows x64 (`Ternfold_Syntax_Analyzer_Windows_x64_2026-11-27.zip`)**: Prebuilt Windows x64 executable (`Run-Demo.cmd` / `Run-Windows.cmd`) and exact bundled source.
+- Cross-platform All-In-One (`Ternfold_Syntax_Analyzer_All_In_One_2026-11-27.zip`): Download from [GitHub Releases](https://github.com/afkDen/PPL_Group1_SyntaxAnalyzer/releases), extract the archive, and run `Run-Windows.cmd` on Windows x64 or `./Run-Mac.command` on macOS 15+ (Apple Silicon `arm64` or Intel `x86_64`). Both launchers run the two-step lexical-to-syntax pipeline against `examples/syntax/complete.tfd` and `invalid-recovery.tfd`, writing outputs into `demo-output/`. Pass a custom `.tfd` path to either launcher to test your own file.
+- Windows x64 (`Ternfold_Syntax_Analyzer_Windows_x64_2026-11-27.zip`): Prebuilt Windows x64 executable (`Run-Demo.cmd` / `Run-Windows.cmd`) and exact bundled source.
 
 ### Option B: Compile from source
 
@@ -33,6 +33,8 @@ Run the full Windows compiler, runtime, backend, and sanitizer suites:
 ./scripts/build.ps1 sanitize
 ```
 
+See [COMMANDS.md](COMMANDS.md) for the complete bundle and source command reference, and [CUSTOM_DEMOS.md](CUSTOM_DEMOS.md) for testing your own `.tfd` programs.
+
 ## Two-step Symbol Table architecture
 
 1. Lexical step (`ternfold tokens source.tfd --classroom-table OUT_DIR --parser-input FILE`) produces both the classroom two-column `Symbol Table.txt` and the lossless `ternfold-symbol-table` v1 file.
@@ -54,15 +56,19 @@ Full rubric cross-references live in [RUBRIC.md](RUBRIC.md) and [PROFESSOR_DEMO_
 
 This submission forms the Syntax Analyzer stage of the Ternfold coursework and compiler family:
 
-- **Lexical Analyzer (`PPL_Group1_LexicalAnalyzer`)**: [afkDen/PPL_Group1_LexicalAnalyzer](https://github.com/afkDen/PPL_Group1_LexicalAnalyzer) (release `lexical-submission-clean-2026-10-30`) defines the two-column `Symbol Table.txt`, 215-state trie DFA, 28 keywords, 25 reserved names, and 7+9 operator scanner preserved in `src/lexer.c`.
-- **Full Language and Compiler (`ternfold` v0.2.1)**: [afkDen/ternfold](https://github.com/afkDen/ternfold) contains the complete Ternfold ISO C17 compiler, verified Core interpreter, runtime, and native C17 backend (all milestones M01-M17 implemented and verified on Windows x64), from which this repository extracts its parser, AST, diagnostics, and downstream test harness without modification.
+- Lexical Analyzer (`PPL_Group1_LexicalAnalyzer`): [afkDen/PPL_Group1_LexicalAnalyzer](https://github.com/afkDen/PPL_Group1_LexicalAnalyzer) (release `lexical-submission-clean-2026-10-30`) defines the two-column `Symbol Table.txt`, 215-state trie DFA, 28 keywords, 25 reserved names, and 7+9 operator scanner preserved in `src/lexer.c`.
+- Full Language and Compiler (`ternfold` v0.2.1): [afkDen/ternfold](https://github.com/afkDen/ternfold) contains the complete Ternfold ISO C17 compiler, verified Core interpreter, runtime, and native C17 backend, from which this repository extracts its parser, AST, diagnostics, and downstream test harness.
 
 ## Documentation and release artifacts
 
-- [START_HERE.md](START_HERE.md): Windows bundle and source build walkthrough
+- [START_HERE.md](START_HERE.md): Quick setup for prebuilt bundles and source builds
+- [CODE_WALKTHROUGH.md](CODE_WALKTHROUGH.md): File-by-file module guide, struct reference, verified line numbers, and 5-minute code review route
+- [COMMANDS.md](COMMANDS.md): Separate command matrices for prebuilt bundles and source builds
+- [CUSTOM_DEMOS.md](CUSTOM_DEMOS.md): Instructions for running custom `.tfd` programs, testing recovery, and running targeted unit tests
+- [VISUAL_TRAVERSALS.md](VISUAL_TRAVERSALS.md): Mermaid diagrams and live trace outputs for the 215-state trie DFA, Symbol Table streaming, Pratt precedence climbing, AST tree printing, and panic-mode recovery
 - [RUBRIC.md](RUBRIC.md): Exact 12-item grading sheet and guidelines cross-reference
 - [PROFESSOR_DEMO_GUIDE.md](PROFESSOR_DEMO_GUIDE.md): Step-by-step live demo and Q&A
-- [SOURCE_PROVENANCE.md](SOURCE_PROVENANCE.md): Upstream commit attribution and SHA-256 hashes
+- [SOURCE_PROVENANCE.md](SOURCE_PROVENANCE.md): Upstream commit attribution, SHA-256 hashes, and portability adaptations
 - [VERIFICATION.md](VERIFICATION.md): Exact observed compiler, sanitizer, demo, and fresh-extraction test records
 - [docs/README.md](docs/README.md): Grammar, parsing table, recursive descent, transition diagrams, error recovery, and row/invalid indices
 

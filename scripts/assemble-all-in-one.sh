@@ -46,9 +46,9 @@ chmod 755 "$work/stage/Run-Mac.command" \
   "$work/stage/bin/macos-x64/ternfold"
 
 {
-  printf '# Ternfold C17 Syntax Analyzer - All-In-One Release (`COSC 303`, `BSCS 3-2`, Group 1)\n\n'
+  printf '# Ternfold C17 Syntax Analyzer (All-In-One Release: COSC 303, BSCS 3-2, Group 1)\n\n'
   cat <<'EOF'
-This self-contained cross-platform archive packages prebuilt CLI binaries for **Windows x64**, **macOS Apple Silicon (`arm64`)**, and **macOS Intel (`x86_64`)**, the exact verified source snapshot under `source/`, `source-original.zip`, runtime license notices under `licenses/`, launchers, and `SHA256SUMS`.
+This self-contained archive packages prebuilt CLI binaries for Windows x64, macOS Apple Silicon (`arm64`), and macOS Intel (`x86_64`), along with the verified source snapshot under `source/`, `source-original.zip`, runtime license notices under `licenses/`, launchers, and `SHA256SUMS`.
 
 EOF
   printf 'Embedded source ZIP SHA-256: `%s`\n' "$expected_sha"
@@ -57,7 +57,7 @@ EOF
 ## Quick run (no compiler required)
 
 ### Windows x64
-Double-click `Run-Windows.cmd`, or run in PowerShell / Command Prompt:
+Double-click `Run-Windows.cmd`, or run in PowerShell or Command Prompt:
 ```bat
 Run-Windows.cmd --batch
 ```
@@ -67,7 +67,7 @@ Double-click `Run-Mac.command`, or run in Terminal:
 ```sh
 ./Run-Mac.command --batch
 ```
-Note: macOS executables are unsigned/unnotarized; if Gatekeeper blocks first launch via Finder, run `./Run-Mac.command` in Terminal or inspect the binary architecture/imports in `bin/macos-*/BUILD_INFO.txt`.
+Note: macOS executables are unsigned and unnotarized; if Gatekeeper blocks first launch via Finder, run `./Run-Mac.command` in Terminal or inspect the binary architecture and imports in `bin/macos-*/BUILD_INFO.txt`.
 
 ### Custom `.tfd` input
 Pass any `.tfd` file path to either launcher:
@@ -81,13 +81,22 @@ Run-Windows.cmd path\to\program.tfd
 Generated outputs in `demo-output/`:
 - `demo-output/Symbol Table.txt`: classroom two-column lexical report
 - `demo-output/symbol-table.json`: lossless `ternfold-symbol-table` v1 parsed sequentially one token at a time
+- `demo-output/dfa-trace.txt`: live character-by-character DFA state transitions
 - `demo-output/token-stream-trace.txt`: token-by-token read trace (`[symbol-table #N]`)
+- `demo-output/ast-tree.txt`: visual box-drawing AST tree with node IDs and source spans
 - `demo-output/ast.txt` and `demo-output/ast.json`: parsed AST (`469` nodes on `examples/syntax/complete.tfd`)
 - `demo-output/invalid-recovery/diagnostics.txt`: line-numbered syntax recovery report (`E110`)
 
+## Included guides
+
+- `source/CODE_WALKTHROUGH.md`: code layout, module guide, and exact line numbers
+- `source/COMMANDS.md`: full bundle and source build command reference
+- `source/CUSTOM_DEMOS.md`: instructions for custom `.tfd` programs and recovery checks
+- `source/VISUAL_TRAVERSALS.md`: Mermaid diagrams and live trace walkthroughs for DFA, Symbol Table, Pratt precedence, AST tree, and error recovery
+
 ## Integrity and platform scope
 
-- Verify every bundled file on macOS/Linux: `shasum -a 256 -c SHA256SUMS`
+- Verify every bundled file on macOS or Linux: `shasum -a 256 -c SHA256SUMS`
 - Full compiler (`check`, `sanitize`, `run`, `emit-c`, `build`) is verified on Windows x64 (`LLVM-MinGW Clang 23.1.4`).
 - Syntax analyzer compilation, frontend/symbol-table/parser/AST/audit tests (`syntax-check`, `syntax-sanitize`), and Mach-O CLI binaries are verified on macOS 15 ARM64 and Intel (deployment target macOS 15.0; links Apple system libraries only), plus source checks on Ubuntu 24.04 x64.
 EOF

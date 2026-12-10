@@ -68,11 +68,21 @@ try {
     foreach ($req in @(
         'demo-output/Symbol Table.txt',
         'demo-output/symbol-table.json',
+        'demo-output/dfa-trace.txt',
         'demo-output/token-stream-trace.txt',
+        'demo-output/ast-tree.txt',
         'demo-output/ast.json',
         'demo-output/invalid-recovery/diagnostics.txt'
     )) {
         if (-not (Test-Path -LiteralPath $req -PathType Leaf)) { throw "Missing demo artifact: $req" }
+    }
+    $treeText = [IO.File]::ReadAllText((Join-Path $winExtract 'demo-output/ast-tree.txt'))
+    if ($treeText -notmatch 'AST Visual Tree \(root=1, has_errors=false') {
+        throw "Unexpected AST visual tree header: $treeText"
+    }
+    $dfaText = [IO.File]::ReadAllText((Join-Path $winExtract 'demo-output/dfa-trace.txt'))
+    if ($dfaText -notmatch 'DFA name FINAL') {
+        throw 'Missing DFA name FINAL in dfa-trace.txt.'
     }
     $astText = [IO.File]::ReadAllText((Join-Path $winExtract 'demo-output/ast.txt'))
     if ($astText -notmatch 'AST root=1 has_errors=false nodes=469') {

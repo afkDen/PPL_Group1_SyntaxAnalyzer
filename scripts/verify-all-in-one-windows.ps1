@@ -50,6 +50,10 @@ try {
     if ($astText -notmatch 'AST root=1 has_errors=false nodes=469') { throw "Unexpected AST output: $astText" }
     $traceText = [IO.File]::ReadAllText((Join-Path $TempRoot 'demo-output/token-stream-trace.txt'))
     if ($traceText -notmatch '\[symbol-table #0\]') { throw 'Missing token-stream trace.' }
+    $dfaText = [IO.File]::ReadAllText((Join-Path $TempRoot 'demo-output/dfa-trace.txt'))
+    if ($dfaText -notmatch 'DFA name FINAL') { throw 'Missing DFA trace.' }
+    $treeText = [IO.File]::ReadAllText((Join-Path $TempRoot 'demo-output/ast-tree.txt'))
+    if ($treeText -notmatch 'AST Visual Tree') { throw 'Missing AST visual tree.' }
     $invDiag = [IO.File]::ReadAllText((Join-Path $TempRoot 'demo-output/invalid-recovery/diagnostics.txt'))
     if ($invDiag -notmatch 'error\[E110\]') { throw 'Missing E110 in invalid recovery diagnostics.' }
 

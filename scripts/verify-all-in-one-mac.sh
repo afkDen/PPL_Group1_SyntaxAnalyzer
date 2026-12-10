@@ -41,6 +41,8 @@ otool -l "bin/$target/ternfold" | awk '$1 == "minos" { if ($2 !~ /^15\.0(\.0)?$/
 
 ./Run-Mac.command --batch
 grep -q 'AST root=1 has_errors=false nodes=469' demo-output/ast.txt
+grep -q 'AST Visual Tree' demo-output/ast-tree.txt
+grep -q 'DFA name FINAL' demo-output/dfa-trace.txt
 grep -q '\[symbol-table #0\]' demo-output/token-stream-trace.txt
 grep -q 'error\[E110\]' demo-output/invalid-recovery/diagnostics.txt
 

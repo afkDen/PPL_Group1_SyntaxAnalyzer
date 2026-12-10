@@ -83,7 +83,7 @@ try {
 
     $compilerSources = @(
         'src/source.c', 'src/lexer.c', 'src/report.c', 'src/source_manager.c',
-        'src/diagnostics.c', 'src/token_dump.c', 'src/symbol_table.c',
+        'src/diagnostics.c', 'src/token_dump.c', 'src/symbol_table.c', 'src/visual_trace.c',
         'src/ast.c', 'src/parser.c', 'src/ast_dump.c', 'src/resolve.c',
         'src/types.c', 'src/type_operators.c', 'src/typed_signatures.c',
         'src/literal_value.c', 'src/numeric.c', 'src/checked_numeric.c',
@@ -144,29 +144,36 @@ try {
     $runDemoCmd = @"
 @echo off
 setlocal DisableDelayedExpansion
+set "CUSTOM_INPUT="
+if not "%~1"=="" if /i not "%~1"=="--batch" if /i not "%~1"=="--demo" set "CUSTOM_INPUT=%~f1"
+
 cd /d "%~dp0"
 if not exist demo-output mkdir demo-output
 if not exist demo-output\invalid-recovery mkdir demo-output\invalid-recovery
 
 set "SRC_COMPLETE=%~dp0source\examples\syntax\complete.tfd"
 set "SRC_INVALID=%~dp0source\examples\syntax\invalid-recovery.tfd"
-if not "%~1"=="" if not "%~1"=="--batch" set "SRC_COMPLETE=%~f1"
+if defined CUSTOM_INPUT set "SRC_COMPLETE=%CUSTOM_INPUT%"
 
 echo === Step 1: Lexical Analysis (complete) ===
-"%~dp0bin\windows-x64\ternfold.exe" tokens "%SRC_COMPLETE%" --classroom-table demo-output --parser-input demo-output\symbol-table.json > demo-output\tokens.txt 2> demo-output\lex-diagnostics.txt
+"%~dp0bin\windows-x64\ternfold.exe" tokens "%SRC_COMPLETE%" --classroom-table demo-output --parser-input demo-output\symbol-table.json --trace-dfa > demo-output\tokens.txt 2> demo-output\dfa-trace.txt
 if errorlevel 2 exit /b 2
 
 echo === Step 2: Syntax Analysis (one token at a time from symbol-table.json) ===
 "%~dp0bin\windows-x64\ternfold.exe" parse-table demo-output\symbol-table.json --trace-tokens > demo-output\ast.txt 2> demo-output\token-stream-trace.txt
 set "rc=%errorlevel%"
+"%~dp0bin\windows-x64\ternfold.exe" parse-table demo-output\symbol-table.json --tree > demo-output\ast-tree.txt 2> demo-output\diagnostics.txt
 "%~dp0bin\windows-x64\ternfold.exe" parse-table demo-output\symbol-table.json --json --diagnostics-json > demo-output\ast.json 2> demo-output\diagnostics.json
+
+if defined CUSTOM_INPUT goto :done_demo
 
 echo === Step 3: Invalid Syntax Recovery ^& Line Numbers ===
 "%~dp0bin\windows-x64\ternfold.exe" tokens "%SRC_INVALID%" --classroom-table demo-output\invalid-recovery --parser-input demo-output\invalid-recovery\symbol-table.json > demo-output\invalid-recovery\tokens.txt 2> demo-output\invalid-recovery\lex-diagnostics.txt
 "%~dp0bin\windows-x64\ternfold.exe" parse-table demo-output\invalid-recovery\symbol-table.json --json > demo-output\invalid-recovery\ast.json 2> demo-output\invalid-recovery\diagnostics.txt
 
+:done_demo
 echo Done. Outputs written to "%~dp0demo-output\"
-if not "%~1"=="--batch" if not "%~2"=="--batch" pause
+if /i not "%~1"=="--batch" if /i not "%~2"=="--batch" pause
 exit /b %rc%
 "@
     [IO.File]::WriteAllText((Join-Path $stage 'Run-Demo.cmd'), $runDemoCmd.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8NoBom)
@@ -174,24 +181,39 @@ exit /b %rc%
     [IO.File]::WriteAllText((Join-Path $stage 'Run-Windows.cmd'), $runWinSrc.Replace("`r`n", "`n").Replace("`n", "`r`n"), $utf8NoBom)
 
     $bundleReadme = @"
-# Ternfold C17 Syntax Analyzer - Windows x64 Runnable Bundle
+# Ternfold C17 Syntax Analyzer (Windows x64 Runnable Bundle)
 
-This self-contained archive packages the Ternfold C17 Syntax Analyzer (`COSC 303: Programming Language Design`, `BSCS 3-2`, Group 1). It includes `bin\windows-x64\ternfold.exe` (statically linked against Windows UCRT with no external DLL dependencies), the exact verified source snapshot under `source\`, `source-original.zip`, toolchain license notices, and `Run-Demo.cmd`.
+This self-contained archive packages the Ternfold C17 Syntax Analyzer (`COSC 303: Programming Language Design`, `BSCS 3-2`, Group 1). It contains `bin\windows-x64\ternfold.exe` (statically linked against Windows UCRT with no external DLL dependencies), the verified source snapshot under `source\`, `source-original.zip`, toolchain license notices, and launcher scripts.
 
 ## Run without compiling
 
-Double-click `Run-Demo.cmd`, or run in Command Prompt / PowerShell:
+Double-click `Run-Windows.cmd` (or `Run-Demo.cmd`), or run from Command Prompt or PowerShell:
 
 ```bat
-Run-Demo.cmd --batch
+Run-Windows.cmd --batch
+```
+
+Pass any custom `.tfd` path as the first argument:
+
+```bat
+Run-Windows.cmd path\to\program.tfd
 ```
 
 Generated artifacts appear in `demo-output\`:
 - `demo-output\Symbol Table.txt`: two-column classroom lexical report
 - `demo-output\symbol-table.json`: lossless `ternfold-symbol-table` v1 consumed sequentially
+- `demo-output\dfa-trace.txt`: live character-by-character DFA state transitions
 - `demo-output\token-stream-trace.txt`: token-by-token read log from `tf_symbol_table_next()`
+- `demo-output\ast-tree.txt`: visual box-drawing AST tree with node IDs and source spans
 - `demo-output\ast.txt` and `demo-output\ast.json`: AST output (`469` nodes on `complete.tfd`)
 - `demo-output\invalid-recovery\diagnostics.txt`: line-numbered syntax recovery report
+
+## Included guides
+
+- `source\CODE_WALKTHROUGH.md`: code layout, module guide, and exact line numbers
+- `source\COMMANDS.md`: full bundle and source build command reference
+- `source\CUSTOM_DEMOS.md`: instructions for custom `.tfd` programs and recovery checks
+- `source\VISUAL_TRAVERSALS.md`: Mermaid diagrams and live trace walkthroughs for DFA, Symbol Table, Pratt precedence, AST tree, and error recovery
 "@
     [IO.File]::WriteAllText((Join-Path $stage 'README.md'), $bundleReadme, $utf8NoBom)
 

@@ -59,7 +59,7 @@ binary="$out/bin/$target/ternfold"
   cc -std=c17 -O2 -Wall -Wextra -Werror -pedantic -Wconversion -Wshadow \
     -fno-fast-math -ffp-contract=off -mmacosx-version-min=15.0 -arch "$arch" -Iinclude \
     src/source.c src/lexer.c src/report.c src/source_manager.c \
-    src/diagnostics.c src/token_dump.c src/symbol_table.c \
+    src/diagnostics.c src/token_dump.c src/symbol_table.c src/visual_trace.c \
     src/ast.c src/parser.c src/ast_dump.c src/resolve.c \
     src/types.c src/type_operators.c src/typed_signatures.c \
     src/literal_value.c src/numeric.c src/checked_numeric.c \

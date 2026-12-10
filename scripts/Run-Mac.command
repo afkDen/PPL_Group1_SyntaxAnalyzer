@@ -15,10 +15,11 @@ if [ "$#" -eq 0 ] || [ "${1-}" = "--demo" ] || [ "${1-}" = "--batch" ]; then
   src_invalid="source/examples/syntax/invalid-recovery.tfd"
   rm -f demo-output/symbol-table.json
   printf '=== Step 1: Lexical Analysis (complete) ===\n'
-  "$bin" tokens "$src_complete" --classroom-table demo-output --parser-input demo-output/symbol-table.json > demo-output/tokens.txt 2> demo-output/lex-diagnostics.txt
+  "$bin" tokens "$src_complete" --classroom-table demo-output --parser-input demo-output/symbol-table.json --trace-dfa > demo-output/tokens.txt 2> demo-output/dfa-trace.txt
   printf '=== Step 2: Syntax Analysis (one token at a time from symbol-table.json) ===\n'
   rc=0
   "$bin" parse-table demo-output/symbol-table.json --trace-tokens > demo-output/ast.txt 2> demo-output/token-stream-trace.txt || rc=$?
+  "$bin" parse-table demo-output/symbol-table.json --tree > demo-output/ast-tree.txt 2> demo-output/diagnostics.txt || :
   "$bin" parse-table demo-output/symbol-table.json --json --diagnostics-json > demo-output/ast.json 2> demo-output/diagnostics.json || rc=$?
   printf '=== Step 3: Invalid Syntax Recovery & Line Numbers ===\n'
   "$bin" tokens "$src_invalid" --classroom-table demo-output/invalid-recovery --parser-input demo-output/invalid-recovery/symbol-table.json > demo-output/invalid-recovery/tokens.txt 2> demo-output/invalid-recovery/lex-diagnostics.txt || :
@@ -38,14 +39,15 @@ esac
 rm -f demo-output/symbol-table.json
 printf '=== Step 1: Lexical Analysis (%s) ===\n' "$input_file"
 rc_lex=0
-"$bin" tokens "$input_file" --classroom-table demo-output --parser-input demo-output/symbol-table.json > demo-output/tokens.txt 2> demo-output/lex-diagnostics.txt || rc_lex=$?
+"$bin" tokens "$input_file" --classroom-table demo-output --parser-input demo-output/symbol-table.json --trace-dfa > demo-output/tokens.txt 2> demo-output/dfa-trace.txt || rc_lex=$?
 if [ ! -f demo-output/symbol-table.json ]; then
-  cat demo-output/lex-diagnostics.txt >&2
+  cat demo-output/dfa-trace.txt >&2
   exit "$rc_lex"
 fi
 printf '=== Step 2: Syntax Analysis (one token at a time from symbol-table.json) ===\n'
 rc=0
 "$bin" parse-table demo-output/symbol-table.json --trace-tokens > demo-output/ast.txt 2> demo-output/token-stream-trace.txt || rc=$?
+"$bin" parse-table demo-output/symbol-table.json --tree > demo-output/ast-tree.txt 2> demo-output/diagnostics.txt || :
 "$bin" parse-table demo-output/symbol-table.json --json --diagnostics-json > demo-output/ast.json 2> demo-output/diagnostics.json || rc=$?
 printf 'Done. Outputs written to "%s/demo-output/"\n' "$PWD"
 exit "$rc"

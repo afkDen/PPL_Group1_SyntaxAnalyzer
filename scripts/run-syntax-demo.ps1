@@ -75,28 +75,32 @@ try {
     $tokensText = Join-Path $outPath 'tokens.txt'
     $astJson = Join-Path $outPath 'ast.json'
     $astText = Join-Path $outPath 'ast.txt'
+    $astTree = Join-Path $outPath 'ast-tree.txt'
     $diagText = Join-Path $outPath 'diagnostics.txt'
     $diagJson = Join-Path $outPath 'diagnostics.json'
     $traceFile = Join-Path $outPath 'token-stream-trace.txt'
-    $lexDiag = Join-Path $outPath 'lex-diagnostics.txt'
+    $dfaTrace = Join-Path $outPath 'dfa-trace.txt'
 
     Write-Output "=== Step 1: Lexical Analysis -> Symbol Table.txt & lossless symbol-table.json ==="
-    $tokExit = Invoke-NativeCapture $exe @('tokens', $resolvedInput, '--classroom-table', $outPath, '--parser-input', $tableJson) $tokensText $lexDiag
+    $tokExit = Invoke-NativeCapture $exe @('tokens', $resolvedInput, '--classroom-table', $outPath, '--parser-input', $tableJson, '--trace-dfa') $tokensText $dfaTrace
     if ($tokExit -gt 1) {
-        $errMsg = [IO.File]::ReadAllText($lexDiag, [Text.UTF8Encoding]::new($false))
+        $errMsg = [IO.File]::ReadAllText($dfaTrace, [Text.UTF8Encoding]::new($false))
         throw "Lexer exited unexpectedly with ${tokExit}: $errMsg"
     }
     Write-Output "Lexer exit: $tokExit"
     Write-Output "Classroom report: $(Join-Path $outPath 'Symbol Table.txt')"
     Write-Output "Parser-input table: $tableJson"
+    Write-Output "DFA transition trace: $dfaTrace"
 
     Write-Output "=== Step 2: Syntax Analysis (reading sequential tokens from $tableJson only) ==="
     $textArgs = @('parse-table', $tableJson)
     if ($TraceTokens) { $textArgs += '--trace-tokens' }
     $textExit = Invoke-NativeCapture $exe $textArgs $astText $(if ($TraceTokens) { $traceFile } else { $diagText })
+    $treeExit = Invoke-NativeCapture $exe @('parse-table', $tableJson, '--tree') $astTree $diagText
     $jsonExit = Invoke-NativeCapture $exe @('parse-table', $tableJson, '--json', '--diagnostics-json') $astJson $diagJson
 
     Write-Output "Parser text exit: $textExit | AST text: $astText"
+    Write-Output "Parser tree exit: $treeExit | AST visual tree: $astTree"
     Write-Output "Parser JSON exit: $jsonExit | AST JSON: $astJson"
     Get-Content -LiteralPath $astText -TotalCount 5 | ForEach-Object { Write-Output "  $_" }
 

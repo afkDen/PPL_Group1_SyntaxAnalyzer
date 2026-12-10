@@ -741,9 +741,31 @@ static void test_parse_table_cli(const char *exe) {
         const char *no_arg[] = {exe, "parse-table", NULL};
         const char *dup_opt[] = {exe, "parse-table", table_path, "--json", "--json", NULL};
         const char *bad_alias[] = {exe, "ast", "--from-symbol-table", NULL};
+        const char *conflict_opt[] = {exe, "parse-table", table_path, "--json", "--tree", NULL};
+        const char *dfa_sum[] = {exe, "tokens", "--dfa-summary", NULL};
         CHECK(spawn(no_arg, CAPTURE, CAPTURE) == 2);
         CHECK(spawn(dup_opt, CAPTURE, CAPTURE) == 2);
         CHECK(spawn(bad_alias, CAPTURE, CAPTURE) == 2);
+        CHECK(spawn(conflict_opt, CAPTURE, CAPTURE) == 2);
+        CHECK(spawn(dfa_sum, CAPTURE, CAPTURE) == 0);
+        contains(output_path, "Name Trie DFA Summary: states=215");
+    }
+    /* Live DFA trace and visual --tree traversal */
+    write_text(tfd_path, "fn inc(x: Int) -> Int { x + 1 }\n");
+    {
+        const char *tok_dfa[] = {exe, "tokens", tfd_path, "--parser-input", table_path, "--trace-dfa", NULL};
+        const char *pt_tree[] = {exe, "parse-table", table_path, "--tree", NULL};
+        const char *ast_tree[] = {exe, "ast", tfd_path, "--tree", NULL};
+        CHECK(spawn(tok_dfa, CAPTURE, CAPTURE) == 0);
+        contains(error_path, "DFA name FINAL [0,2) FN");
+        CHECK(remove(tfd_path) == 0);
+        CHECK(spawn(pt_tree, CAPTURE, CAPTURE) == 0);
+        contains(output_path, "AST Visual Tree");
+        contains(output_path, "FUNCTION inc");
+        contains(output_path, "BINARY op=PLUS");
+        write_text(tfd_path, "fn inc(x: Int) -> Int { x + 1 }\n");
+        CHECK(spawn(ast_tree, CAPTURE, CAPTURE) == 0);
+        contains(output_path, "AST Visual Tree");
     }
 }
 

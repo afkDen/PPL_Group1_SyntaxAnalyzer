@@ -220,6 +220,8 @@ static int compile(const char *cc, const char *output, const char *last,
         args[n++] = "src/token_dump.c";
     if (compiler || !strcmp(last, "tests/test_symbol_table.c"))
         args[n++] = "src/symbol_table.c";
+    if (compiler || !strcmp(last, "tests/test_visual_trace.c"))
+        args[n++] = "src/visual_trace.c";
     if (!strcmp(last, "tests/test_pattern_coverage.c") || !strcmp(last, "tests/test_typed_patterns.c"))
         args[n++] = "src/pattern_coverage.c";
     if (!strcmp(last, "tests/test_numeric.c") || !strcmp(last, "tests/test_literal_value.c") ||
@@ -298,6 +300,7 @@ static int compile(const char *cc, const char *output, const char *last,
     }
     if (!strcmp(last, "tests/test_parser.c") || !strcmp(last, "tests/test_frontend_fuzz.c") || formatter ||
         !strcmp(last, "tests/test_ast_dump.c") || !strcmp(last, "tests/test_symbol_table.c") ||
+        !strcmp(last, "tests/test_visual_trace.c") ||
         !strcmp(last, "tests/test_resolution.c") || compiler || repl_resolve || repl_input) {
         args[n++] = "src/ast.c";
         args[n++] = "src/parser.c";
@@ -520,6 +523,14 @@ int main(int argc, char **argv) {
               const char *binary = sanitize ? "build/test-symbol-table-san" EXE : "build/test-symbol-table" EXE;
               const char *const args[] = {binary, NULL};
               status = compile(cc, binary, "tests/test_symbol_table.c", sanitize, 1, release);
+              if (status) return status;
+              status = run(args);
+              if (status) return status;
+          }
+          {
+              const char *binary = sanitize ? "build/test-visual-trace-san" EXE : "build/test-visual-trace" EXE;
+              const char *const args[] = {binary, NULL};
+              status = compile(cc, binary, "tests/test_visual_trace.c", sanitize, 1, release);
               if (status) return status;
               status = run(args);
               if (status) return status;
